@@ -1,4 +1,5 @@
 # Local Cloudflare Workers secrets (copy to .dev.vars; never commit .dev.vars)
+# ENVIRONMENT=development
 BETTER_AUTH_SECRET=replace-with-32-plus-char-random-secret
 GOOGLE_CLIENT_ID=replace-with-google-oauth-client-id
 GOOGLE_CLIENT_SECRET=replace-with-google-oauth-client-secret

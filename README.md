@@ -38,6 +38,15 @@ npm run deploy:dry-run
 
 ---
 
+## Cloudflare Workers Deployment
+
+- **Worker Name:** `seba-server` (configured in `wrangler.jsonc`)
+- **Production URL:** `https://seba-server.deepakdurgam26.workers.dev`
+- **Auto-Deploy Workflow:** `.github/workflows/deploy.yml` runs `lint`, `typecheck`, `test`, and `wrangler deploy` on every push to `main`.
+- **Required GitHub Secrets:** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in **Settings → Secrets and variables → Actions**.
+
+---
+
 ## Versioning & Auto-Tagging on Push
 
 Every push to `main` automatically runs `.github/workflows/auto-release.yml`:

@@ -4,7 +4,7 @@ import { verifyHmacSha256 } from '../src/lib/crypto.js'
 
 const TEST_ENV: Env = {
   APP_NAME: 'SEBA StoreServer',
-  ENVIRONMENT: 'development',
+  ENVIRONMENT: 'production',
   CORS_ORIGINS: 'http://localhost:5173,https://seba-webapp.pages.dev',
 }
 

@@ -17,7 +17,7 @@
   },
   "vars": {
     "APP_NAME": "SEBA StoreServer",
-    "ENVIRONMENT": "development",
+    "ENVIRONMENT": "production",
     "CORS_ORIGINS": "http://localhost:5173,https://seba-webapp.pages.dev"
   }
   // Uncomment and populate once Cloudflare D1, R2, and Cron Triggers are provisioned:

@@ -20,6 +20,7 @@
 - Never hand-write `interface Env` for bindings—always run `npm run types` (`wrangler types`) after updating bindings in `wrangler.jsonc`.
 - Never commit secrets (`BETTER_AUTH_SECRET`, `RAZORPAY_*`, `TURNSTILE_SECRET_KEY`). Use `.dev.vars` locally and `wrangler secret put` in Cloudflare.
 - Use structured JSON logging (`logInfo`, `logError`) and constant-time Web Crypto signature verification (`verifyHmacSha256`).
+- Automated deployment to `https://seba-server.deepakdurgam26.workers.dev` is handled by `.github/workflows/deploy.yml` using `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 
 ## Git, Auto-Tagging & Releases
 - **Branching (GitHub Flow):** `main` is always deployable; work on `feat/*`, `fix/*`, `chore/*` branches and merge into `main`.

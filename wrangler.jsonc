@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "seba-server",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
+  },
+  "vars": {
+    "APP_NAME": "SEBA StoreServer",
+    "ENVIRONMENT": "development",
+    "CORS_ORIGINS": "http://localhost:5173,https://seba-webapp.pages.dev"
+  }
+  // Uncomment and populate once Cloudflare D1, R2, and Cron Triggers are provisioned:
+  // "d1_databases": [
+  //   {
+  //     "binding": "DB",
+  //     "database_name": "seba-db",
+  //     "database_id": "<D1_DATABASE_ID>"
+  //   }
+  // ],
+  // "r2_buckets": [
+  //   {
+  //     "binding": "MEDIA_BUCKET",
+  //     "bucket_name": "seba-media"
+  //   }
+  // ],
+  // "triggers": {
+  //   "crons": ["*/15 * * * *"]
+  // }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "seba-store-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "deploy:dry-run": "wrangler deploy --dry-run",
+    "types": "wrangler types",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "vitest run",
+    "release:patch": "npm version patch -m \"chore(release): v%s [skip ci]\"",
+    "release:minor": "npm version minor -m \"chore(release): v%s [skip ci]\"",
+    "release:major": "npm version major -m \"chore(release): v%s [skip ci]\""
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.7.6",
+    "hono": "^4.12.7",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "oxlint": "^1.94.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.0",
+    "wrangler": "^4.77.0"
+  }
+}

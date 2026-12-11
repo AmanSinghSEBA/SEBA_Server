@@ -6,6 +6,40 @@ import { catalogRoutes } from './routes/catalog.js'
 import { checkoutRoutes } from './routes/checkout.js'
 import { webhookRoutes } from './routes/webhooks.js'
 
+function isOriginAllowed(
+  origin: string,
+  allowedPatterns: readonly string[]
+): boolean {
+  if (!origin) return false
+
+  let parsedOrigin: URL
+  try {
+    parsedOrigin = new URL(origin)
+  } catch {
+    return false
+  }
+
+  for (const pattern of allowedPatterns) {
+    if (pattern === origin) {
+      return true
+    }
+
+    const wildcardMatch = /^(https?:)\/\/\*\.([^/]+)$/i.exec(pattern)
+    if (wildcardMatch) {
+      const [, scheme, baseHost] = wildcardMatch
+      if (
+        parsedOrigin.protocol === scheme.toLowerCase() &&
+        parsedOrigin.hostname.endsWith(`.${baseHost.toLowerCase()}`) &&
+        parsedOrigin.hostname.length > baseHost.length + 1
+      ) {
+        return true
+      }
+    }
+  }
+
+  return false
+}
+
 export function createApp() {
   const app = new Hono<{ Bindings: Env }>()
 
@@ -28,7 +62,7 @@ export function createApp() {
       .filter(Boolean)
 
     const middleware = cors({
-      origin: (origin) => (allowed.includes(origin) ? origin : ''),
+      origin: (origin) => (isOriginAllowed(origin, allowed) ? origin : ''),
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization'],
       credentials: true,

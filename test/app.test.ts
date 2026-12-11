@@ -5,7 +5,8 @@ import { verifyHmacSha256 } from '../src/lib/crypto.js'
 const TEST_ENV: Env = {
   APP_NAME: 'SEBA StoreServer',
   ENVIRONMENT: 'production',
-  CORS_ORIGINS: 'http://localhost:5173,https://seba-webapp.pages.dev',
+  CORS_ORIGINS:
+    'http://localhost:5173,https://seba-webapp.pages.dev,https://*.seba-webapp.pages.dev',
 }
 
 describe('SEBA StoreServer', () => {
@@ -122,5 +123,32 @@ describe('SEBA StoreServer', () => {
 
     expect(await verifyHmacSha256(payload, validSig, secret)).toBe(true)
     expect(await verifyHmacSha256(payload, 'deadbeef', secret)).toBe(false)
+  })
+
+  it('allows production and wildcard Pages preview origins in CORS', async () => {
+    const prodRes = await app.request(
+      '/api/v1/catalog/products',
+      { headers: { Origin: 'https://seba-webapp.pages.dev' } },
+      TEST_ENV
+    )
+    expect(prodRes.headers.get('Access-Control-Allow-Origin')).toBe(
+      'https://seba-webapp.pages.dev'
+    )
+
+    const previewRes = await app.request(
+      '/api/v1/catalog/products',
+      { headers: { Origin: 'https://feat-test.seba-webapp.pages.dev' } },
+      TEST_ENV
+    )
+    expect(previewRes.headers.get('Access-Control-Allow-Origin')).toBe(
+      'https://feat-test.seba-webapp.pages.dev'
+    )
+
+    const blockedRes = await app.request(
+      '/api/v1/catalog/products',
+      { headers: { Origin: 'https://evil-seba-webapp.pages.dev' } },
+      TEST_ENV
+    )
+    expect(blockedRes.headers.get('Access-Control-Allow-Origin')).toBeNull()
   })
 })

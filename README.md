@@ -9,11 +9,17 @@ Cloudflare Workers backend for **SEBA (Smell Expensive by Aman)** built with **H
 | Method | Path | Description |
 | :--- | :--- | :--- |
 | `GET` | `/` & `/health` | Service health check and environment status |
-| `GET` | `/api/v1/catalog/products` | List/filter fragrances (`?category=`, `?format=`, `?q=`) |
-| `GET` | `/api/v1/catalog/products/:id` | Get a single fragrance by ID |
+| `GET` | `/api/v1/catalog/products` | List/filter fragrances from D1 (`?category=`, `?format=`, `?q=`, `?inStock=`) |
+| `GET` | `/api/v1/catalog/products/:id` | Get a single fragrance by ID from D1 |
+| `POST` | `/api/v1/catalog/products` | Create a product in D1 |
+| `PATCH` | `/api/v1/catalog/products/:id` | Partially update a product in D1 |
+| `DELETE` | `/api/v1/catalog/products/:id` | Delete a product from D1 (and linked R2 image if present) |
 | `GET` | `/api/v1/catalog/notes` | List signature olfactory note collections |
+| `POST` | `/api/v1/media/upload` | Upload product image (JPEG/PNG/WebP, max 5 MB) to R2 `MEDIA_BUCKET` |
+| `GET` | `/api/v1/media/*` | Serve product image from R2 `MEDIA_BUCKET` |
+| `DELETE` | `/api/v1/media/*` | Delete product image from R2 `MEDIA_BUCKET` |
 | `GET` | `/api/v1/auth/status` | Better Auth + Google OAuth mount readiness status |
-| `POST` | `/api/v1/checkout/quote` | Server-side authoritative INR subtotal & shipping calculation |
+| `POST` | `/api/v1/checkout/quote` | Authoritative D1-backed INR subtotal & shipping calculation |
 | `POST` | `/api/v1/webhooks/razorpay` | Razorpay HMAC-SHA256 webhook verification scaffold |
 
 ---
@@ -24,6 +30,7 @@ Cloudflare Workers backend for **SEBA (Smell Expensive by Aman)** built with **H
 npm install
 cp .dev.vars.example .dev.vars
 npm run types
+npm run db:migrate:local
 npm run dev
 ```
 

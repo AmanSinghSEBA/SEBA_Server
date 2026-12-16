@@ -1,7 +1,7 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { CATALOG_PRODUCTS } from '../data/catalog.js'
+import { getProductsByIds } from '../db/products.js'
 
 const FREE_SHIPPING_THRESHOLD_INR = 999
 const STANDARD_SHIPPING_FEE_INR = 79
@@ -21,14 +21,18 @@ const checkoutQuoteSchema = z.object({
 export const checkoutRoutes = new Hono<{ Bindings: Env }>()
 
 /**
- * Authoritative server-side order quote calculation.
+ * Authoritative server-side order quote calculation backed by D1.
  * Never trusts client-supplied prices.
  */
 checkoutRoutes.post(
   '/quote',
   zValidator('json', checkoutQuoteSchema),
-  (c) => {
+  async (c) => {
     const { items } = c.req.valid('json')
+    const productsById = await getProductsByIds(
+      c.env.DB,
+      items.map((item) => item.productId)
+    )
 
     let subtotalInr = 0
     const lineItems: Array<{
@@ -40,7 +44,7 @@ checkoutRoutes.post(
     }> = []
 
     for (const item of items) {
-      const product = CATALOG_PRODUCTS.find((p) => p.id === item.productId)
+      const product = productsById.get(item.productId)
       if (!product) {
         return c.json(
           {

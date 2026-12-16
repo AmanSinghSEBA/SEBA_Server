@@ -4,6 +4,7 @@ import { logError, logInfo } from './lib/logger.js'
 import { authRoutes } from './routes/auth.js'
 import { catalogRoutes } from './routes/catalog.js'
 import { checkoutRoutes } from './routes/checkout.js'
+import { mediaRoutes } from './routes/media.js'
 import { webhookRoutes } from './routes/webhooks.js'
 
 function isOriginAllowed(
@@ -91,6 +92,7 @@ export function createApp() {
   app.route('/api/v1/catalog', catalogRoutes)
   app.route('/api/v1/auth', authRoutes)
   app.route('/api/v1/checkout', checkoutRoutes)
+  app.route('/api/v1/media', mediaRoutes)
   app.route('/api/v1/webhooks', webhookRoutes)
 
   app.notFound((c) => {

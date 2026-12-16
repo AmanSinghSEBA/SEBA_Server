@@ -9,8 +9,10 @@
 ## Directory Structure
 - `src/index.ts` — Worker `fetch` + `scheduled` entrypoint (`ExportedHandler<Env>`)
 - `src/app.ts` — Hono application factory, structured logging, CORS, and error handling
-- `src/routes/` — Modular API route handlers (`catalog.ts`, `auth.ts`, `checkout.ts`, `webhooks.ts`)
-- `src/data/` — Seed catalog data (to be replaced with Cloudflare D1 queries)
+- `src/routes/` — Modular API route handlers (`catalog.ts`, `media.ts`, `auth.ts`, `checkout.ts`, `webhooks.ts`)
+- `src/db/` — Direct Cloudflare D1 prepared-statement repositories (`products.ts`)
+- `migrations/` — Ordered SQLite/D1 migrations (`0001_create_products.sql`, `0002_seed_products.sql`)
+- `src/data/` — Shared catalog types and seed olfactory note metadata
 - `src/lib/` — Shared utilities (`logger.ts` structured JSON logs, `crypto.ts` Web Crypto HMAC verification)
 - `test/` — Vitest route & unit tests
 - `worker-configuration.d.ts` — Generated Wrangler `Env` types (regenerate with `npm run types`)

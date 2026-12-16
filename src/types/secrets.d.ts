@@ -1,7 +1,9 @@
 /**
  * Augments the Wrangler-generated `Env` interface with runtime secrets
- * managed via `.dev.vars` locally and `wrangler secret put` in production.
+ * and optional pre-provisioned bindings (e.g., R2 `MEDIA_BUCKET` before
+ * dashboard activation).
  */
 interface Env {
   RAZORPAY_WEBHOOK_SECRET?: string
+  MEDIA_BUCKET?: R2Bucket
 }

@@ -211,6 +211,31 @@ describe('SEBA StoreServer (D1 + R2 + CRUD)', () => {
     const fetchRes = await app.request(uploaded.url, {}, env)
     expect(fetchRes.status).toBe(200)
     expect(fetchRes.headers.get('content-type')).toBe('image/jpeg')
+    expect(fetchRes.headers.get('x-content-type-options')).toBe('nosniff')
+
+    const avifForm = new FormData()
+    avifForm.append('productId', 'sovereign-oud')
+    avifForm.append(
+      'file',
+      new File([new Uint8Array([5, 6, 7, 8])], 'oud.avif', {
+        type: 'image/avif',
+      })
+    )
+    const avifUploadRes = await app.request(
+      '/api/v1/media/upload',
+      { method: 'POST', body: avifForm },
+      env
+    )
+    expect(avifUploadRes.status).toBe(201)
+    const avifUploaded = (await avifUploadRes.json()) as { key: string; url: string }
+    expect(avifUploaded.key).toMatch(/^products\/sovereign-oud\/.+\.avif$/)
+
+    const delAvifRes = await app.request(
+      avifUploaded.url,
+      { method: 'DELETE' },
+      env
+    )
+    expect(delAvifRes.status).toBe(200)
 
     const delRes = await app.request(
       uploaded.url,

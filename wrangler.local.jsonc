@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "seba-server",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "APP_NAME": "SEBA StoreServer",
+    "ENVIRONMENT": "development",
+    "CORS_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173,https://seba-webapp.pages.dev,https://*.seba-webapp.pages.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "seba-db",
+      "database_id": "7dda42e4-fd4a-42b9-a651-3f9d7a72e4b1",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "seba-media"
+    }
+  ]
+}

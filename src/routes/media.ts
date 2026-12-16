@@ -3,9 +3,10 @@ import { Hono } from 'hono'
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 const MIME_TO_EXT: Record<string, string> = {
+  'image/webp': 'webp',
+  'image/avif': 'avif',
   'image/jpeg': 'jpg',
   'image/png': 'png',
-  'image/webp': 'webp',
 }
 
 function extractMediaKey(path: string): string {
@@ -61,7 +62,7 @@ mediaRoutes.post('/upload', async (c) => {
         ok: false,
         error: {
           code: 'UNSUPPORTED_MEDIA_TYPE',
-          message: 'Only JPEG, PNG, and WebP images are supported',
+          message: 'Only WebP, AVIF, JPEG, and PNG images are supported',
         },
       },
       415
@@ -129,6 +130,10 @@ mediaRoutes.get('/*', async (c) => {
 
   const headers = new Headers()
   object.writeHttpMetadata(headers)
+  if (!headers.has('content-type') && object.httpMetadata?.contentType) {
+    headers.set('content-type', object.httpMetadata.contentType)
+  }
+  headers.set('x-content-type-options', 'nosniff')
   headers.set('etag', object.httpEtag)
   headers.set('cache-control', 'public, max-age=31536000, immutable')
 

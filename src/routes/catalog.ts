@@ -102,6 +102,14 @@ catalogRoutes.patch(
   async (c) => {
     const id = c.req.param('id')
     const patch = c.req.valid('json')
+    const existing = await getProductById(c.env.DB, id)
+    if (!existing) {
+      return c.json(
+        { ok: false, error: { code: 'NOT_FOUND', message: 'Product not found' } },
+        404
+      )
+    }
+
     const item = await updateProduct(c.env.DB, id, patch)
     if (!item) {
       return c.json(
@@ -109,6 +117,16 @@ catalogRoutes.patch(
         404
       )
     }
+
+    if (
+      patch.imageKey !== undefined &&
+      existing.imageKey &&
+      existing.imageKey !== item.imageKey &&
+      c.env.MEDIA_BUCKET
+    ) {
+      await c.env.MEDIA_BUCKET.delete(existing.imageKey)
+    }
+
     return c.json({ ok: true, item })
   }
 )

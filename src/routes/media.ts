@@ -1,4 +1,8 @@
 import { Hono } from 'hono'
+import {
+  buildStorageLimitErrorPayload,
+  checkStorageQuota,
+} from '../lib/storage-quota.js'
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
@@ -79,6 +83,17 @@ mediaRoutes.post('/upload', async (c) => {
         },
       },
       400
+    )
+  }
+
+  const quota = await checkStorageQuota(c.env, fileEntry.size)
+  if (!quota.allowed) {
+    return c.json(
+      buildStorageLimitErrorPayload(
+        quota,
+        'Cannot upload media until storage usage drops below 90%.'
+      ),
+      507
     )
   }
 

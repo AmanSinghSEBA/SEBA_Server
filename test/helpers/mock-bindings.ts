@@ -15,11 +15,18 @@ interface StoredRow {
   updated_at: string
 }
 
+export interface MockD1Options {
+  simulatedSizeBytes?: number
+}
+
 /**
  * Lightweight in-memory D1Database test double supporting the parameterized
- * prepared statements used by `src/db/products.ts`.
+ * prepared statements used by `src/db/products.ts` and storage quota probes.
  */
-export function createMockD1(initialProducts: readonly CatalogProduct[]): D1Database {
+export function createMockD1(
+  initialProducts: readonly CatalogProduct[],
+  options: MockD1Options = {}
+): D1Database {
   const rows = new Map<string, StoredRow>()
   for (const p of initialProducts) {
     rows.set(p.id, {
@@ -36,6 +43,17 @@ export function createMockD1(initialProducts: readonly CatalogProduct[]): D1Data
       created_at: '2026-12-10T00:00:00.000Z',
       updated_at: '2026-12-10T00:00:00.000Z',
     })
+  }
+
+  function computeMockSizeBytes(): number {
+    if (typeof options.simulatedSizeBytes === 'number') {
+      return options.simulatedSizeBytes
+    }
+    let total = 16_384
+    for (const row of rows.values()) {
+      total += JSON.stringify(row).length
+    }
+    return total
   }
 
   function makeStatement(query: string, bound: unknown[] = []): D1PreparedStatement {
@@ -143,12 +161,12 @@ export function createMockD1(initialProducts: readonly CatalogProduct[]): D1Data
           success: true,
           meta: {
             duration: 0,
-            size_after: 0,
+            size_after: computeMockSizeBytes(),
             rows_read: 0,
-            rows_written: 1,
+            rows_written: normalized.startsWith('SELECT') ? 0 : 1,
             last_row_id: 0,
-            changed_db: true,
-            changes: 1,
+            changed_db: !normalized.startsWith('SELECT'),
+            changes: normalized.startsWith('SELECT') ? 0 : 1,
           },
         }
       },
@@ -245,6 +263,31 @@ export function createMockR2(): R2Bucket & { keys: () => string[] } {
       for (const key of list) {
         objects.delete(key)
       }
+    },
+    async list(options?: R2ListOptions) {
+      const allEntries = Array.from(objects.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .filter(([key]) =>
+          options?.prefix ? key.startsWith(options.prefix) : true
+        )
+
+      const startIndex = options?.cursor ? Number(options.cursor) : 0
+      const limit = options?.limit ?? 1000
+      const slice = allEntries.slice(startIndex, startIndex + limit)
+      const nextIndex = startIndex + slice.length
+      const truncated = nextIndex < allEntries.length
+
+      return {
+        objects: slice.map(([key, entry]) => ({
+          key,
+          size: entry.bytes.byteLength,
+          etag: entry.etag,
+          httpEtag: entry.etag,
+        })),
+        truncated,
+        cursor: truncated ? String(nextIndex) : undefined,
+        delimitedPrefixes: [],
+      } as unknown as R2Objects
     },
   } as unknown as R2Bucket & { keys: () => string[] }
 }

@@ -3,6 +3,10 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { OLFACTORY_NOTES } from '../data/catalog.js'
 import {
+  buildStorageLimitErrorPayload,
+  checkStorageQuota,
+} from '../lib/storage-quota.js'
+import {
   createProduct,
   deleteProduct,
   getProductById,
@@ -72,10 +76,26 @@ catalogRoutes.get('/products/:id', async (c) => {
   return c.json({ ok: true, item: product })
 })
 
+catalogRoutes.get('/storage', async (c) => {
+  const quota = await checkStorageQuota(c.env)
+  return c.json({ ok: true, ...quota })
+})
+
 catalogRoutes.post(
   '/products',
   zValidator('json', createProductSchema),
   async (c) => {
+    const quota = await checkStorageQuota(c.env)
+    if (!quota.allowed) {
+      return c.json(
+        buildStorageLimitErrorPayload(
+          quota,
+          'Cannot create new product until storage usage drops below 90%.'
+        ),
+        507
+      )
+    }
+
     const input = c.req.valid('json')
     const existing = await getProductById(c.env.DB, input.id)
     if (existing) {

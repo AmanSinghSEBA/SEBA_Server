@@ -302,4 +302,131 @@ describe('SEBA StoreServer (D1 + R2 + CRUD)', () => {
     )
     expect(blockedRes.headers.get('Access-Control-Allow-Origin')).toBeNull()
   })
+
+  it('reports D1 and R2 storage quota status on GET /api/v1/catalog/storage', async () => {
+    const env = createTestEnv(true)
+    const res = await app.request('/api/v1/catalog/storage', {}, env)
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as {
+      ok: boolean
+      allowed: boolean
+      thresholdRatio: number
+      d1: { usedBytes: number; maxBytes: number; limitReached: boolean }
+      r2: { configured: boolean; usedBytes: number; limitReached: boolean }
+    }
+    expect(body.ok).toBe(true)
+    expect(body.allowed).toBe(true)
+    expect(body.thresholdRatio).toBe(0.9)
+    expect(body.d1.usedBytes).toBeGreaterThan(0)
+    expect(body.d1.maxBytes).toBe(500_000_000)
+    expect(body.d1.limitReached).toBe(false)
+    expect(body.r2.configured).toBe(true)
+    expect(body.r2.limitReached).toBe(false)
+  })
+
+  it('blocks creating products with 507 when D1 reaches 90% free limit while still allowing deletes', async () => {
+    const env: Env = {
+      ...createTestEnv(true),
+      DB: createMockD1(CATALOG_PRODUCTS, { simulatedSizeBytes: 450_000_000 }),
+      D1_MAX_BYTES: '500000000',
+    }
+
+    const createRes = await app.request(
+      '/api/v1/catalog/products',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: 'blocked-d1-oud',
+          title: 'Blocked D1 Oud',
+          format: 'extrait',
+          concentrationTag: '30% EXTRAIT · 100ML',
+          notes: 'Oud · Saffron',
+          priceInr: 999,
+          mrpInr: 1599,
+          categories: ['him'],
+          inStock: true,
+        }),
+      },
+      env
+    )
+    expect(createRes.status).toBe(507)
+    const errBody = (await createRes.json()) as {
+      ok: boolean
+      error: { code: string; message: string }
+    }
+    expect(errBody.ok).toBe(false)
+    expect(errBody.error.code).toBe('STORAGE_LIMIT_REACHED')
+    expect(errBody.error.message).toContain('D1 storage reached')
+
+    const delRes = await app.request(
+      '/api/v1/catalog/products/sovereign-oud',
+      { method: 'DELETE' },
+      env
+    )
+    expect(delRes.status).toBe(200)
+  })
+
+  it('blocks creating products and uploading media when R2 reaches 90% free limit', async () => {
+    const baseEnv = createTestEnv(true)
+    const r2 = baseEnv.__r2!
+    await r2.put('products/existing/large.webp', new Uint8Array(950), {
+      httpMetadata: { contentType: 'image/webp' },
+    })
+
+    const env: Env = {
+      ...baseEnv,
+      R2_MAX_BYTES: '1000',
+    }
+
+    const createRes = await app.request(
+      '/api/v1/catalog/products',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: 'blocked-r2-oud',
+          title: 'Blocked R2 Oud',
+          format: 'edp',
+          concentrationTag: '25% EDP · 100ML',
+          notes: 'Rose · Musk',
+          priceInr: 799,
+          mrpInr: 1299,
+          categories: ['her'],
+          inStock: true,
+        }),
+      },
+      env
+    )
+    expect(createRes.status).toBe(507)
+    const createErr = (await createRes.json()) as {
+      error: { code: string; message: string }
+    }
+    expect(createErr.error.code).toBe('STORAGE_LIMIT_REACHED')
+    expect(createErr.error.message).toContain('R2 storage reached')
+
+    // Even if current R2 usage is below 90% (850/1000 = 85%), an upload pushing it >= 90% is rejected
+    await r2.delete('products/existing/large.webp')
+    await r2.put('products/existing/small.webp', new Uint8Array(850), {
+      httpMetadata: { contentType: 'image/webp' },
+    })
+
+    const uploadForm = new FormData()
+    uploadForm.append('productId', 'blocked-r2-oud')
+    uploadForm.append(
+      'file',
+      new File([new Uint8Array(60)], 'extra.webp', { type: 'image/webp' })
+    )
+
+    const uploadRes = await app.request(
+      '/api/v1/media/upload',
+      { method: 'POST', body: uploadForm },
+      env
+    )
+    expect(uploadRes.status).toBe(507)
+    const uploadErr = (await uploadRes.json()) as {
+      error: { code: string }
+    }
+    expect(uploadErr.error.code).toBe('STORAGE_LIMIT_REACHED')
+  })
 })

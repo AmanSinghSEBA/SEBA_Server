@@ -6,4 +6,7 @@
 interface Env {
   RAZORPAY_WEBHOOK_SECRET?: string
   MEDIA_BUCKET?: R2Bucket
+  D1_MAX_BYTES?: string
+  R2_MAX_BYTES?: string
+  STORAGE_THRESHOLD_RATIO?: string
 }

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-16
+
+- feat(media): support AVIF, old image cleanup on PATCH, and local R2 dev config
+
+
 ## [0.4.0] - 2026-12-16
 
 - feat: integrate D1 product CRUD and R2 media endpoints
